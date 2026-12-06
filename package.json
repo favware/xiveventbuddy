@@ -66,11 +66,11 @@
 		"eslint-config-prettier": "^10.1.9",
 		"eslint-plugin-prettier": "^5.5.7",
 		"lint-staged": "^17.6.3",
-		"prettier": "^3.10.1",
+		"prettier": "^3.10.2",
 		"prettier-plugin-prisma": "^5.0.0",
 		"prisma": "^7.10.1",
 		"rimraf": "^6.1.4",
-		"tsdown": "^0.23.7",
+		"tsdown": "^0.23.8",
 		"typescript": "^6.0.3",
 		"unrun": "^0.3.1"
 	},
