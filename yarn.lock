@@ -1732,12 +1732,14 @@ __metadata:
   languageName: node
   linkType: hard
 
-"@sapphire/decorators@npm:^6.2.0":
-  version: 6.2.0
-  resolution: "@sapphire/decorators@npm:6.2.0"
-  dependencies:
-    tslib: "npm:^2.8.1"
-  checksum: 10/4117bf6ffdb9744eb1f031fcbc8391b56d28f4237c28c1aacf3f41ffac247b9578d38b9f3cda6ee3644815ab12e22de9135bf1a4cd1cc8b2ad222011a3cd94c2
+"@sapphire/decorators@npm:^7.0.0":
+  version: 7.0.0
+  resolution: "@sapphire/decorators@npm:7.0.0"
+  peerDependencies:
+    "@sapphire/framework": "*"
+    discord.js: "*"
+    lodash: "*"
+  checksum: 10/a4f17ae5e01b01d4cc8de9b54fa3c1a95319082d8f2decd1c582e55a7da53eb7a8be85c7d2cf8adcbfb379cc8fa0f9d294c7d80c22c482974f4e512f597abcbd
   languageName: node
   linkType: hard
 
@@ -9994,7 +9996,7 @@ __metadata:
     "@favware/discord-application-emojis-manager": "npm:^1.1.1"
     "@prisma/adapter-pg": "npm:^7.10.1"
     "@prisma/client": "npm:^7.10.1"
-    "@sapphire/decorators": "npm:^6.2.0"
+    "@sapphire/decorators": "npm:^7.0.0"
     "@sapphire/discord.js-utilities": "npm:^7.3.3"
     "@sapphire/fetch": "npm:^3.0.5"
     "@sapphire/framework": "npm:^5.5.1"
