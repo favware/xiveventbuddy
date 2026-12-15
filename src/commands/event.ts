@@ -4,13 +4,14 @@ import { ErrorIdentifiers, UpdateEmbedPayloadOrigin, XIVEventBuddyEvents, type E
 import { XIVEventBuddyEmojis } from '#lib/util/emojis';
 import { buildEventAttachment } from '#lib/util/functions/buildEventAttachment';
 import { buildEventComponents } from '#lib/util/functions/buildEventComponents';
+import { parseEventDate } from '#lib/util/functions/parseEventDate';
 import { resolveOnErrorCodes } from '#lib/util/functions/resolveOnErrorCodes';
 import { verifyHasSendPermissions } from '#lib/util/functions/verifyHasSendPermissions';
 import { Owners } from '#root/config';
 import { RegisterChatInputCommand } from '@sapphire/decorators';
 import { fetch, FetchResultTypes } from '@sapphire/fetch';
 import { Result, UserError, type ChatInputCommand } from '@sapphire/framework';
-import { applyLocalizedBuilder, createLocalizedChoice, resolveKey } from '@sapphire/plugin-i18next';
+import { applyLocalizedBuilder, createLocalizedChoice, fetchLanguage, resolveKey } from '@sapphire/plugin-i18next';
 import { filterNullish, isNullishOrEmpty, isNullishOrZero } from '@sapphire/utilities';
 import { format } from 'date-fns';
 import {
@@ -340,9 +341,9 @@ export class SlashCommand extends XIVEventBuddyCommand {
 	}
 
 	private async createEvent(interaction: ChatInputCommand.Interaction<'cached'>) {
-		const { dateUnixTimestamp, dateIsInvalid } = this.validateStringDate(interaction.options.getString('date', true));
+		const dateUnixTimestamp = parseEventDate(interaction.options.getString('date', true), await fetchLanguage(interaction));
 
-		if (dateIsInvalid) {
+		if (dateUnixTimestamp === null) {
 			return interaction.editReply({
 				content: await resolveKey(interaction, 'commands/event:paramsInvalidDateFormat')
 			});
@@ -615,22 +616,15 @@ export class SlashCommand extends XIVEventBuddyCommand {
 		}
 
 		const stringDate = interaction.options.getString('date', false);
-		let dateUnixTimestamp: number | null = null;
-		let dateIsInvalid = false;
+		const dateUnixTimestamp = stringDate ? parseEventDate(stringDate, await fetchLanguage(interaction)) : null;
 
-		if (stringDate) {
-			const validatedStringDate = this.validateStringDate(stringDate);
-			dateUnixTimestamp = validatedStringDate.dateUnixTimestamp;
-			dateIsInvalid = validatedStringDate.dateIsInvalid;
-
-			if (dateIsInvalid) {
-				return interaction.editReply({
-					content: await resolveKey(interaction, 'commands/event:paramsInvalidDateFormat')
-				});
-			}
+		if (stringDate && dateUnixTimestamp === null) {
+			return interaction.editReply({
+				content: await resolveKey(interaction, 'commands/event:paramsInvalidDateFormat')
+			});
 		}
 
-		let stringTime = interaction.options.getString('time', false);
+		const stringTime = interaction.options.getString('time', false);
 
 		if (stringTime && !this.timeRegex.test(stringTime)) {
 			return interaction.editReply({
@@ -638,10 +632,10 @@ export class SlashCommand extends XIVEventBuddyCommand {
 			});
 		}
 
-		dateUnixTimestamp = dateUnixTimestamp ?? existingEvent.instance.dateTime.getTime();
-		stringTime = stringTime ?? format(existingEvent.instance.dateTime, 'HH:mm');
-
-		const eventDate = this.setTimeAndTimezone(dateUnixTimestamp, stringTime);
+		const eventDate = this.setTimeAndTimezone(
+			dateUnixTimestamp ?? existingEvent.instance.dateTime.getTime(),
+			stringTime ?? format(existingEvent.instance.dateTime, 'HH:mm')
+		);
 
 		const name = interaction.options.getString('name', false) ?? existingEvent.name;
 		const description = interaction.options.getString('description', false) ?? existingEvent.description;
@@ -854,14 +848,6 @@ export class SlashCommand extends XIVEventBuddyCommand {
 				content: await resolveKey(interaction, 'commands/event:deleteUnexpectedError')
 			});
 		}
-	}
-
-	private validateStringDate(stringDate: string): { dateIsInvalid: boolean; dateUnixTimestamp: number } {
-		const [day, month, year] = stringDate.includes('-') ? stringDate.split('-') : stringDate.split('/');
-		const dateUnixTimestamp = Date.parse(`${year}-${month}-${day}`);
-		const dateIsInvalid = Number.isNaN(dateUnixTimestamp);
-
-		return { dateUnixTimestamp, dateIsInvalid };
 	}
 
 	private async getBannerImage(interaction: ChatInputCommand.Interaction<'cached'>): Promise<string | null> {
