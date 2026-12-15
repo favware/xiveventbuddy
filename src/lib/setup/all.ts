@@ -1,3 +1,4 @@
+import '@skyra/env-utilities/setup';
 import '#lib/setup/inspect';
 import '#lib/setup/prisma';
 import '#lib/setup/registry';
