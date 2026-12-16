@@ -96,5 +96,10 @@
 	"listContentTooLong": "{{GREENTICK}} The event list is too long to send in a single message. Here is a file with the event list:",
 	"editEventSuccessful": "{{GREENTICK}} Successfully edited the event {{eventName}}.",
 	"deleteEventSuccessful": "{{GREENTICK}} Successfully deleted the event {{eventName}}.",
-	"deleteUnexpectedError": "{{REDCROSS}} An unexpected error occurred while deleting the event. Contact support for assistance."
+	"deleteUnexpectedError": "{{REDCROSS}} An unexpected error occurred while deleting the event. Contact support for assistance.",
+	"listEventId": "Event ID",
+	"listTitle": "Event List",
+	"unknownDate": "Unknown date for event",
+	"autocompleteDateName": "Date: {{date}}; Name: {{name}}",
+	"autocompleteName": "Name: {{name}}"
 }

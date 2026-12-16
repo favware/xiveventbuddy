@@ -1,3 +1,4 @@
+import { getSignupLabelKey } from '#lib/util/signupLabels';
 import type { Event, EventInstance, Jobs, Roles } from '#lib/generated/prisma-client/client';
 import { BrandingColors } from '#lib/util/constants';
 import { XIVEventBuddyEmojis } from '#lib/util/emojis';
@@ -143,7 +144,7 @@ async function buildCommentCard(interaction: RepliableInteraction<'cached'>, { i
 	const title = heading(await resolveKey(interaction, 'interactionHandlers:signupCommentTitle'), 3);
 	const summary = await resolveKey(interaction, 'interactionHandlers:signupCommentSummary', {
 		name: bold(escapeMarkdown(interaction.member.displayName)),
-		signup: `${XIVEventBuddyEmojis[signup]} ${signup.replaceAll(/(?<=[a-z])(?=[A-Z])/g, ' ')}`
+		signup: `${XIVEventBuddyEmojis[signup]} ${await resolveKey(interaction, getSignupLabelKey(signup))}`
 	});
 	const eventName = escapeMarkdown(instance.event.name);
 	const eventLink = instance.messageId

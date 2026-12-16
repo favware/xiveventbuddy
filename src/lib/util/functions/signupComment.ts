@@ -1,3 +1,4 @@
+import { getSignupLabelKey } from '#lib/util/signupLabels';
 import type { Roles } from '#lib/generated/prisma-client/client';
 import { CustomIdPrefixes } from '#lib/util/constants';
 import { resolveKey } from '@sapphire/plugin-i18next';
@@ -23,7 +24,7 @@ export async function showCommentModal(
 	currentComment?: string | null
 ) {
 	const title = status
-		? await resolveKey(interaction, 'interactionHandlers:reasonForStatus', { status })
+		? await resolveKey(interaction, 'interactionHandlers:reasonForStatus', { status: await resolveKey(interaction, getSignupLabelKey(status)) })
 		: await resolveKey(interaction, 'interactionHandlers:signupComment');
 	const description = await resolveKey(interaction, 'interactionHandlers:sharedWithParticipants');
 	const modal = new ModalBuilder()

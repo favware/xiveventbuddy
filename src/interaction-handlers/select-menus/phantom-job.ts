@@ -1,7 +1,7 @@
 import { $Enums } from '#lib/generated/prisma-client/client';
 import { CustomIdPrefixes, ErrorIdentifiers, UpdateEmbedPayloadOrigin, XIVEventBuddyEvents } from '#lib/util/constants';
 import { XIVEventBuddyEmojis } from '#lib/util/emojis';
-import { formatPhantomJobName } from '#lib/util/functions/formatPhantomJobName';
+import { getSignupLabelKey } from '#lib/util/signupLabels';
 import { findSignupInstance, saveSignup } from '#lib/util/functions/saveSignup';
 import { commentButtons } from '#lib/util/functions/signupComment';
 import { shareSignup } from '#lib/util/functions/signupThread';
@@ -26,7 +26,7 @@ export class StringSelectMenuHandler extends InteractionHandler {
 
 		const content = await resolveKey(interaction, 'interactionHandlers:phantomJobSelectMenu', {
 			phantomJobEmoji: XIVEventBuddyEmojis[result.selectedPhantomJob],
-			phantomJobName: inlineCode(formatPhantomJobName(result.selectedPhantomJob))
+			phantomJobName: inlineCode(await resolveKey(interaction, getSignupLabelKey(result.selectedPhantomJob)))
 		});
 		return interaction.editReply({
 			content: [content, result.warning].filter(Boolean).join('\n'),

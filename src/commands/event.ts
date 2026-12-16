@@ -12,7 +12,7 @@ import { Owners } from '#root/config';
 import { RegisterChatInputCommand } from '@sapphire/decorators';
 import { fetch, FetchResultTypes } from '@sapphire/fetch';
 import { Result, UserError, type ChatInputCommand } from '@sapphire/framework';
-import { applyLocalizedBuilder, createLocalizedChoice, fetchLanguage, resolveKey } from '@sapphire/plugin-i18next';
+import { applyLocalizedBuilder, createLocalizedChoice, fetchLanguage, fetchT, resolveKey } from '@sapphire/plugin-i18next';
 import { filterNullish, isNullishOrEmpty, isNullishOrZero } from '@sapphire/utilities';
 import { addHours, format } from 'date-fns';
 import {
@@ -496,12 +496,13 @@ export class SlashCommand extends XIVEventBuddyCommand {
 			});
 		}
 
-		const eventIdHeader = heading('Event ID', 2);
-		const eventListHeader = heading('Event List', 1);
+		const translate = await fetchT(interaction);
+		const eventIdHeader = heading(translate('commands/event:listEventId'), 2);
+		const eventListHeader = heading(translate('commands/event:listTitle'), 1);
 
 		const variantMapping = {
-			[$Enums.EventVariant.NORMAL]: `${XIVEventBuddyEmojis.XIVEventBuddy} Normal`,
-			[$Enums.EventVariant.OCCULT_CRESCENT]: `${XIVEventBuddyEmojis.PhantomJob} Occult Crescent`
+			[$Enums.EventVariant.NORMAL]: `${XIVEventBuddyEmojis.XIVEventBuddy} ${translate('commands/event:variantNormal')}`,
+			[$Enums.EventVariant.OCCULT_CRESCENT]: `${XIVEventBuddyEmojis.PhantomJob} ${translate('commands/event:variantOccultCrescent')}`
 		};
 
 		const listHeaders = await resolveKey<string, { returnObjects: true }, ListHeaders>(interaction, 'commands/event:listHeaders');

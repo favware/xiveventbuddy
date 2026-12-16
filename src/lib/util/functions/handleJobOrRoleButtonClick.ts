@@ -1,3 +1,4 @@
+import { getSignupLabelKey } from '#lib/util/signupLabels';
 import type { EventInstance, Jobs, Roles } from '#lib/generated/prisma-client/client';
 import { UpdateEmbedPayloadOrigin, XIVEventBuddyEvents } from '#lib/util/constants';
 import { XIVEventBuddyEmojis } from '#lib/util/emojis';
@@ -54,7 +55,9 @@ export async function updateSignup(
 	const warning = await shareSignup(interaction, instance.commentThreadId, comment ? { instance, signup: job ?? role, text: comment } : undefined);
 	const content = job
 		? await formatJobUpdateMessage(interaction, XIVEventBuddyEmojis[job], job)
-		: await resolveKey(interaction, 'interactionHandlers:successfullyUpdatedStatus', { statusName: inlineCode(role) });
+		: await resolveKey(interaction, 'interactionHandlers:successfullyUpdatedStatus', {
+				statusName: inlineCode(await resolveKey(interaction, getSignupLabelKey(role)))
+			});
 	const canAddComment = instance.commentThreadId && (job || role === 'Bench' || role === 'Late');
 	return {
 		content: warning ? `${content}\n${warning}` : content,

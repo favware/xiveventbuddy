@@ -2,7 +2,8 @@ import { ApplyOptions } from '@sapphire/decorators';
 import { InteractionHandler, InteractionHandlerTypes } from '@sapphire/framework';
 import { cutText, isNullish, isNullishOrEmpty } from '@sapphire/utilities';
 import { jaroWinkler } from '@skyra/jaro-winkler';
-import { format, subHours } from 'date-fns';
+import { fetchT } from '@sapphire/plugin-i18next';
+import { subHours } from 'date-fns';
 import type { ApplicationCommandOptionChoiceData, AutocompleteInteraction } from 'discord.js';
 
 @ApplyOptions<InteractionHandler.Options>({
@@ -50,25 +51,35 @@ export class AutocompleteHandler extends InteractionHandler {
 				});
 			}
 
+			const translate = await fetchT(interaction);
 			if (isNullishOrEmpty(focusedOption.value)) {
+				const dateFormat = new Intl.DateTimeFormat(interaction.guildLocale, { dateStyle: 'full' });
 				return this.some(
 					allEvents.slice(0, 20).map((event) => {
-						const formattedDate = event.instance?.dateTime ? format(event.instance.dateTime, 'PPPP') : 'Unknown date for event';
+						const formattedDate = event.instance?.dateTime
+							? dateFormat.format(event.instance.dateTime)
+							: translate('commands/event:unknownDate');
 						return {
-							name: cutText(`Date: ${formattedDate}; Name: ${event.name}`, 100),
+							name: cutText(
+								translate('commands/event:autocompleteDateName', {
+									date: formattedDate,
+									name: event.name
+								}),
+								100
+							),
 							value: event.id
 						};
 					})
 				);
 			}
 
-			return this.some(this.fuzzySearch(focusedOption.value, allEvents));
+			return this.some(this.fuzzySearch(focusedOption.value, allEvents, translate));
 		}
 
 		return this.none();
 	}
 
-	private fuzzySearch(query: string, values: EventSelection[]) {
+	private fuzzySearch(query: string, values: EventSelection[], translate: Awaited<ReturnType<typeof fetchT>>) {
 		const results: EventSelectionWithSimilarity[] = [];
 		const threshold = 0.3;
 		const lowerCaseQuery = query.toLowerCase();
@@ -97,7 +108,10 @@ export class AutocompleteHandler extends InteractionHandler {
 		return results
 			.toSorted((a, b) => b.similarity - a.similarity)
 			.slice(0, 20)
-			.map<ApplicationCommandOptionChoiceData>((result) => ({ name: `Name: ${result.name}`, value: result.id }));
+			.map<ApplicationCommandOptionChoiceData>((result) => ({
+				name: cutText(translate('commands/event:autocompleteName', { name: result.name }), 100),
+				value: result.id
+			}));
 	}
 }
 

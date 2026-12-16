@@ -1,3 +1,4 @@
+import { getSignupLabelKey } from '#lib/util/signupLabels';
 import { $Enums } from '#lib/generated/prisma-client/client';
 import { CustomIdPrefixes, ErrorIdentifiers, UpdateEmbedPayloadOrigin, XIVEventBuddyEvents } from '#lib/util/constants';
 import { XIVEventBuddyEmojis } from '#lib/util/emojis';
@@ -64,7 +65,7 @@ export class StringSelectMenuHandler extends InteractionHandler {
 
 			const content = await resolveKey(interaction, 'interactionHandlers:roleSelectSuccessful', {
 				roleEmoji: XIVEventBuddyEmojis[result.selectedRole],
-				roleName: inlineCode(result.selectedRole)
+				roleName: inlineCode(await resolveKey(interaction, getSignupLabelKey(result.selectedRole)))
 			});
 			return interaction.editReply({
 				content: [content, result.warning].filter(Boolean).join('\n'),
@@ -74,7 +75,7 @@ export class StringSelectMenuHandler extends InteractionHandler {
 
 		const content = await resolveKey(interaction, 'interactionHandlers:roleSelectSuccessfulWithJob', {
 			roleEmoji: XIVEventBuddyEmojis[result.selectedRole],
-			roleName: inlineCode(result.selectedRole)
+			roleName: inlineCode(await resolveKey(interaction, getSignupLabelKey(result.selectedRole)))
 		});
 		return interaction.editReply({ content: [content, result.warning].filter(Boolean).join('\n'), components });
 	}

@@ -20,30 +20,8 @@ import {
 	getTentativeParticipants,
 	type FilteredParticipant
 } from '#lib/util/functions/participantRoleFilters';
-import {
-	PhantomBardOption,
-	PhantomBerserkerOption,
-	PhantomCannoneerOption,
-	PhantomChemistOption,
-	PhantomFreelancerOption,
-	PhantomGeomancerOption,
-	PhantomKnightOption,
-	PhantomMonkOption,
-	PhantomOracleOption,
-	PhantomRangerOption,
-	PhantomSamuraiOption,
-	PhantomThiefOption,
-	PhantomTimeMageOption
-} from '#lib/util/phantomJobStringSelectOptionBuilders';
-import {
-	AllRounderOption,
-	HealerOption,
-	MagicOption,
-	MeleeDpsOption,
-	PhysRangeDpsOption,
-	TankOption
-} from '#lib/util/roleStringSelectOptionBuilders';
-import { resolveKey } from '@sapphire/plugin-i18next';
+import { getSignupLabelKey, roleOptions, phantomJobOptions } from '#lib/util/signupLabels';
+import { fetchT, i18next } from '@sapphire/plugin-i18next';
 import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
 import {
 	BaseInteraction,
@@ -54,6 +32,7 @@ import {
 	inlineCode,
 	roleMention,
 	StringSelectMenuBuilder,
+	StringSelectMenuOptionBuilder,
 	time,
 	TimestampStyles,
 	underline,
@@ -76,8 +55,7 @@ export async function buildEventComponents({
 	durationString,
 	shouldDisableEvent = false
 }: BuildEventComponentsParams) {
-	const interactionAsInteraction = interactionOrLocale instanceof BaseInteraction ? interactionOrLocale : null;
-	const lng = isNullish(interactionAsInteraction) ? (interactionOrLocale as Locale) : undefined;
+	const translate = interactionOrLocale instanceof BaseInteraction ? await fetchT(interactionOrLocale) : i18next.getFixedT(interactionOrLocale);
 
 	const container = new ContainerBuilder();
 
@@ -95,9 +73,8 @@ export async function buildEventComponents({
 	const allRounderParticipants = getAllRounderParticipants(event);
 
 	if (!isNullishOrEmpty(event.rolesToPing)) {
-		const content = await resolveKey(interactionAsInteraction!, 'globals:andListValue', {
-			value: event.rolesToPing.map(roleMention),
-			lng
+		const content = translate('globals:andListValue', {
+			value: event.rolesToPing.map(roleMention)
 		});
 		container.addTextDisplayComponents((textDisplay) => textDisplay.setContent(content));
 	}
@@ -132,9 +109,8 @@ export async function buildEventComponents({
 		);
 
 	if (event.maximumParticipants) {
-		const content = await resolveKey(interactionAsInteraction!, 'components:maximumParticipants', {
-			maximumParticipants: event.maximumParticipants,
-			lng
+		const content = translate('components:maximumParticipants', {
+			maximumParticipants: event.maximumParticipants
 		});
 		container.addTextDisplayComponents((textDisplay) => textDisplay.setContent(`👥 ${content}`));
 	}
@@ -155,9 +131,20 @@ export async function buildEventComponents({
 			.addTextDisplayComponents((textDisplay) =>
 				textDisplay.setContent(
 					[
-						`${XIVEventBuddyEmojis.Tank} Tanks ${bold(tankParticipants.length.toString())}`,
-						`${XIVEventBuddyEmojis.DPS} DPS ${bold((meleeDpsParticipants.length + physRangedDpsParticipants.length + magicRangedDpsParticipants.length).toString())}`,
-						`${XIVEventBuddyEmojis.Healer} Healers ${bold(healerParticipants.length.toString())}`
+						translate('components:tankSummary', {
+							emoji: XIVEventBuddyEmojis.Tank,
+							total: bold(tankParticipants.length.toString())
+						}),
+						translate('components:dpsSummary', {
+							emoji: XIVEventBuddyEmojis.DPS,
+							total: bold(
+								(meleeDpsParticipants.length + physRangedDpsParticipants.length + magicRangedDpsParticipants.length).toString()
+							)
+						}),
+						translate('components:healerSummary', {
+							emoji: XIVEventBuddyEmojis.Healer,
+							total: bold(healerParticipants.length.toString())
+						})
 					].join('\t')
 				)
 			)
@@ -165,92 +152,99 @@ export async function buildEventComponents({
 	}
 
 	if (tankParticipants.length > 0) {
-		const tankLines = await resolveKey(interactionAsInteraction!, 'globals:andListValue', {
-			value: tankParticipants.map(filteredParticipantsNewLines),
-			lng
+		const tankLines = translate('globals:andListValue', {
+			value: tankParticipants.map(filteredParticipantsNewLines)
 		});
 		const tankCount = bold(`(${tankParticipants.length.toString()})`);
 
 		container.addTextDisplayComponents(
-			(textDisplay) => textDisplay.setContent(`${XIVEventBuddyEmojis.Tank} ${bold(underline('Tank'))} ${tankCount}`),
+			(textDisplay) => textDisplay.setContent(`${XIVEventBuddyEmojis.Tank} ${bold(underline(translate('components:roleTank')))} ${tankCount}`),
 			(textDisplay) => textDisplay.setContent(tankLines)
 		);
 	}
 
 	if (meleeDpsParticipants.length > 0) {
-		const meleeDpsLines = await resolveKey(interactionAsInteraction!, 'globals:andListValue', {
-			value: meleeDpsParticipants.map(filteredParticipantsNewLines),
-			lng
+		const meleeDpsLines = translate('globals:andListValue', {
+			value: meleeDpsParticipants.map(filteredParticipantsNewLines)
 		});
 		const meleeDpsCount = bold(`(${meleeDpsParticipants.length.toString()})`);
 
 		container.addTextDisplayComponents(
-			(textDisplay) => textDisplay.setContent(`${XIVEventBuddyEmojis.MeleeDPS} ${bold(underline('Melee'))} ${meleeDpsCount}`),
+			(textDisplay) =>
+				textDisplay.setContent(`${XIVEventBuddyEmojis.MeleeDPS} ${bold(underline(translate('components:rosterMelee')))} ${meleeDpsCount}`),
 			(textDisplay) => textDisplay.setContent(meleeDpsLines)
 		);
 	}
 
 	if (physRangedDpsParticipants.length > 0) {
-		const physRangedDpsLines = await resolveKey(interactionAsInteraction!, 'globals:andListValue', {
-			value: physRangedDpsParticipants.map(filteredParticipantsNewLines),
-			lng
+		const physRangedDpsLines = translate('globals:andListValue', {
+			value: physRangedDpsParticipants.map(filteredParticipantsNewLines)
 		});
 		const physRangedCount = bold(`(${physRangedDpsParticipants.length.toString()})`);
 
 		container.addTextDisplayComponents(
-			(textDisplay) => textDisplay.setContent(`${XIVEventBuddyEmojis.PhysRangedDPS} ${bold(underline('Ranged'))} ${physRangedCount}`),
+			(textDisplay) =>
+				textDisplay.setContent(
+					`${XIVEventBuddyEmojis.PhysRangedDPS} ${bold(underline(translate('components:rosterRanged')))} ${physRangedCount}`
+				),
 			(textDisplay) => textDisplay.setContent(physRangedDpsLines)
 		);
 	}
 
 	if (magicRangedDpsParticipants.length > 0) {
-		const magicRangedDpsLines = await resolveKey(interactionAsInteraction!, 'globals:andListValue', {
-			value: magicRangedDpsParticipants.map(filteredParticipantsNewLines),
-			lng
+		const magicRangedDpsLines = translate('globals:andListValue', {
+			value: magicRangedDpsParticipants.map(filteredParticipantsNewLines)
 		});
 		const magicDpsCount = bold(`(${magicRangedDpsParticipants.length.toString()})`);
 
 		container.addTextDisplayComponents(
-			(textDisplay) => textDisplay.setContent(`${XIVEventBuddyEmojis.MagicRangedDPS} ${bold(underline('Magical'))} ${magicDpsCount}`),
+			(textDisplay) =>
+				textDisplay.setContent(
+					`${XIVEventBuddyEmojis.MagicRangedDPS} ${bold(underline(translate('components:rosterMagical')))} ${magicDpsCount}`
+				),
 			(textDisplay) => textDisplay.setContent(magicRangedDpsLines)
 		);
 	}
 
 	if (healerParticipants.length > 0) {
-		const healerLines = await resolveKey(interactionAsInteraction!, 'globals:andListValue', {
-			value: healerParticipants.map(filteredParticipantsNewLines),
-			lng
+		const healerLines = translate('globals:andListValue', {
+			value: healerParticipants.map(filteredParticipantsNewLines)
 		});
 		const healerCount = bold(`(${healerParticipants.length.toString()})`);
 
 		container.addTextDisplayComponents(
-			(textDisplay) => textDisplay.setContent(`${XIVEventBuddyEmojis.Healer} ${bold(underline('Healer'))} ${healerCount}`),
+			(textDisplay) =>
+				textDisplay.setContent(`${XIVEventBuddyEmojis.Healer} ${bold(underline(translate('components:roleHealer')))} ${healerCount}`),
 			(textDisplay) => textDisplay.setContent(healerLines)
 		);
 	}
 
 	if (allRounderParticipants.length > 0) {
-		const allRounderLines = await resolveKey(interactionAsInteraction!, 'globals:andListValue', {
-			value: allRounderParticipants.map(filteredParticipantsNewLines),
-			lng
+		const allRounderLines = translate('globals:andListValue', {
+			value: allRounderParticipants.map(filteredParticipantsNewLines)
 		});
 		const allRounderCount = bold(`(${allRounderParticipants.length.toString()})`);
 
 		container.addTextDisplayComponents(
-			(textDisplay) => textDisplay.setContent(`${XIVEventBuddyEmojis.AllRounder} ${bold(underline('Allrounder'))} ${allRounderCount}`),
+			(textDisplay) =>
+				textDisplay.setContent(
+					`${XIVEventBuddyEmojis.AllRounder} ${bold(underline(translate('components:roleAllRounder')))} ${allRounderCount}`
+				),
 			(textDisplay) => textDisplay.setContent(allRounderLines)
 		);
 	}
 
 	if (phantomJobParticipants.length > 0) {
-		const phantomJobLines = await resolveKey(interactionAsInteraction!, 'globals:andListValue', {
-			value: phantomJobParticipants.map(filteredParticipantsNewLines),
-			lng
+		const phantomJobLines = translate('globals:andListValue', {
+			value: phantomJobParticipants.map(filteredParticipantsNewLines)
 		});
-		const phantomJobCount = bold(`(${phantomJobLines.length.toString()})`);
+		const phantomJobCount = bold(`(${phantomJobParticipants.length.toString()})`);
 
 		container.addTextDisplayComponents(
-			(textDisplay) => textDisplay.setContent(`${XIVEventBuddyEmojis.PhantomJob} ${bold(underline('Phantom Jobs'))} ${phantomJobCount}`),
+			(textDisplay) =>
+				textDisplay.setContent(
+					`${XIVEventBuddyEmojis.PhantomJob} ${bold(underline(translate('components:rosterPhantomJobs')))} ${phantomJobCount}`
+				),
 			(textDisplay) => textDisplay.setContent(phantomJobLines)
 		);
 	}
@@ -262,7 +256,13 @@ export async function buildEventComponents({
 		const formattedLateParticipants = lateParticipants.map(formatParticipantsCommaSeparated).join(', ');
 
 		container.addTextDisplayComponents((textDisplay) =>
-			textDisplay.setContent(`${XIVEventBuddyEmojis.Late} Late (${lateParticipants.length}): ${formattedLateParticipants}`)
+			textDisplay.setContent(
+				translate('components:lateRoster', {
+					emoji: XIVEventBuddyEmojis.Late,
+					total: lateParticipants.length,
+					participants: formattedLateParticipants
+				})
+			)
 		);
 		hasAddedStatusEntry = true;
 	}
@@ -271,7 +271,13 @@ export async function buildEventComponents({
 		const formattedBenchedParticipants = benchedParticipants.map(formatParticipantsCommaSeparated).join(', ');
 
 		container.addTextDisplayComponents((textDisplay) =>
-			textDisplay.setContent(`${XIVEventBuddyEmojis.Bench} Benched (${benchedParticipants.length}): ${formattedBenchedParticipants}`)
+			textDisplay.setContent(
+				translate('components:benchedRoster', {
+					emoji: XIVEventBuddyEmojis.Bench,
+					total: benchedParticipants.length,
+					participants: formattedBenchedParticipants
+				})
+			)
 		);
 		hasAddedStatusEntry = true;
 	}
@@ -280,7 +286,13 @@ export async function buildEventComponents({
 		const formattedTentativeParticipants = tentativeParticipants.map(formatParticipantsCommaSeparated).join(', ');
 
 		container.addTextDisplayComponents((textDisplay) =>
-			textDisplay.setContent(`${XIVEventBuddyEmojis.Tentative} Tentative (${tentativeParticipants.length}): ${formattedTentativeParticipants}`)
+			textDisplay.setContent(
+				translate('components:tentativeRoster', {
+					emoji: XIVEventBuddyEmojis.Tentative,
+					total: tentativeParticipants.length,
+					participants: formattedTentativeParticipants
+				})
+			)
 		);
 		hasAddedStatusEntry = true;
 	}
@@ -289,7 +301,13 @@ export async function buildEventComponents({
 		const formattedAbsentParticipants = absentParticipants.map(formatParticipantsCommaSeparated).join(', ');
 
 		container.addTextDisplayComponents((textDisplay) =>
-			textDisplay.setContent(`${XIVEventBuddyEmojis.Absence} Absence (${absentParticipants.length}): ${formattedAbsentParticipants}`)
+			textDisplay.setContent(
+				translate('components:absentRoster', {
+					emoji: XIVEventBuddyEmojis.Absence,
+					total: absentParticipants.length,
+					participants: formattedAbsentParticipants
+				})
+			)
 		);
 		hasAddedStatusEntry = true;
 	}
@@ -298,46 +316,22 @@ export async function buildEventComponents({
 		container.addSeparatorComponents((separator) => separator);
 	}
 
-	const roleSelectMenu =
-		event.variant === $Enums.EventVariant.NORMAL
-			? new StringSelectMenuBuilder()
-					.setCustomId(`${CustomIdPrefixes.RoleSelectMenu}|${event.id}`)
-					.setOptions(
-						TankOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectTank', { lng })),
-						MeleeDpsOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectMeleeDps', { lng })),
-						PhysRangeDpsOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhysRangedDps', { lng })),
-						MagicOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectMagicRangedDps', { lng })),
-						HealerOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectHealer', { lng })),
-						AllRounderOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectAllRounder', { lng }))
-					)
-			: new StringSelectMenuBuilder()
-					.setCustomId(`${CustomIdPrefixes.PhantomJobSelectMenu}|${event.id}`)
-					.setOptions(
-						PhantomBardOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhantomBard', { lng })),
-						PhantomBerserkerOption.setDescription(
-							await resolveKey(interactionAsInteraction!, 'components:selectPhantomBerserker', { lng })
-						),
-						PhantomCannoneerOption.setDescription(
-							await resolveKey(interactionAsInteraction!, 'components:selectPhantomCannoneer', { lng })
-						),
-						PhantomChemistOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhantomChemist', { lng })),
-						PhantomFreelancerOption.setDescription(
-							await resolveKey(interactionAsInteraction!, 'components:selectPhantomFreelancer', { lng })
-						),
-						PhantomGeomancerOption.setDescription(
-							await resolveKey(interactionAsInteraction!, 'components:selectPhantomGeomancer', { lng })
-						),
-						PhantomKnightOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhantomKnight', { lng })),
-						PhantomMonkOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhantomMonk', { lng })),
-						PhantomOracleOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhantomOracle', { lng })),
-						PhantomRangerOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhantomRanger', { lng })),
-						PhantomSamuraiOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhantomSamurai', { lng })),
-						PhantomThiefOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhantomThief', { lng })),
-						PhantomTimeMageOption.setDescription(await resolveKey(interactionAsInteraction!, 'components:selectPhantomTimeMage', { lng }))
-					);
+	const normalEvent = event.variant === $Enums.EventVariant.NORMAL;
+	const options = normalEvent ? roleOptions : phantomJobOptions;
+	const roleSelectMenu = new StringSelectMenuBuilder()
+		.setCustomId(`${normalEvent ? CustomIdPrefixes.RoleSelectMenu : CustomIdPrefixes.PhantomJobSelectMenu}|${event.id}`)
+		.setOptions(
+			options.map(([value, description]) =>
+				new StringSelectMenuOptionBuilder()
+					.setValue(value)
+					.setEmoji(XIVEventBuddyEmojis[value])
+					.setLabel(translate(getSignupLabelKey(value)))
+					.setDescription(translate(description))
+			)
+		);
 
 	if (shouldDisableEvent) {
-		roleSelectMenu.setDisabled(true).setPlaceholder(await resolveKey(interactionAsInteraction!, 'components:eventClosed', { lng }));
+		roleSelectMenu.setDisabled(true).setPlaceholder(translate('components:eventClosed'));
 
 		container.addActionRowComponents((actionRow) => actionRow.setComponents(roleSelectMenu));
 	} else {
@@ -360,7 +354,7 @@ export async function buildEventComponents({
 		container.addMediaGalleryComponents((builder) =>
 			builder.addItems((item) =>
 				item //
-					.setDescription('Event Banner')
+					.setDescription(translate('components:eventBanner'))
 					.setURL('attachment://banner.png')
 			)
 		);

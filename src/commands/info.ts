@@ -3,7 +3,7 @@ import { Owners } from '#root/config';
 import { BrandingColors } from '#utils/constants';
 import { ApplyOptions, RegisterChatInputCommand } from '@sapphire/decorators';
 import { Command, version as sapphireVersion, type ChatInputCommand } from '@sapphire/framework';
-import { applyLocalizedBuilder, resolveKey } from '@sapphire/plugin-i18next';
+import { applyLocalizedBuilder, fetchT, resolveKey } from '@sapphire/plugin-i18next';
 import { roundNumber } from '@sapphire/utilities';
 import {
 	ActionRowBuilder,
@@ -31,25 +31,26 @@ export class SlashCommand extends Command {
 		return interaction.reply({
 			//
 			embeds: [await this.getEmbed(interaction)],
-			components: this.getComponents(interaction),
+			components: await this.getComponents(interaction),
 			flags: [MessageFlags.Ephemeral]
 		});
 	}
 
-	private getComponents(interaction: ChatInputCommand.Interaction): ActionRowBuilder<ButtonBuilder>[] {
+	private async getComponents(interaction: ChatInputCommand.Interaction) {
+		const translate = await fetchT(interaction);
 		const components = [
 			new ActionRowBuilder<ButtonBuilder>().addComponents(
 				new ButtonBuilder() //
 					.setStyle(ButtonStyle.Link)
 					.setURL(this.inviteLink)
-					.setLabel('Add me to your server!')
+					.setLabel(translate('commands/info:invite'))
 					.setEmoji({
 						name: '🎉'
 					}),
 				new ButtonBuilder() //
 					.setStyle(ButtonStyle.Link)
 					.setURL('https://discord.gg/sguypX8')
-					.setLabel('Support server')
+					.setLabel(translate('globals:supportServer'))
 					.setEmoji({
 						name: '🆘'
 					})
@@ -58,7 +59,7 @@ export class SlashCommand extends Command {
 				new ButtonBuilder() //
 					.setStyle(ButtonStyle.Link)
 					.setURL('https://github.com/favware/xiveventbuddy')
-					.setLabel('GitHub Repository')
+					.setLabel(translate('commands/info:repository'))
 					.setEmoji({
 						id: '950888087188283422',
 						name: 'github2'
@@ -66,7 +67,7 @@ export class SlashCommand extends Command {
 				new ButtonBuilder() //
 					.setStyle(ButtonStyle.Link)
 					.setURL('https://github.com/sponsors/favna')
-					.setLabel('Donate')
+					.setLabel(translate('commands/info:donate'))
 					.setEmoji({
 						name: '🧡'
 					})
@@ -79,7 +80,7 @@ export class SlashCommand extends Command {
 					new ButtonBuilder() //
 						.setStyle(ButtonStyle.Primary)
 						.setCustomId('server-breakdown')
-						.setLabel('Get list of servers')
+						.setLabel(translate('commands/info:listServers'))
 						.setEmoji({
 							name: '📊'
 						})
@@ -108,10 +109,11 @@ export class SlashCommand extends Command {
 	}
 
 	private async getEmbed(interaction: Command.ChatInputCommandInteraction): Promise<EmbedBuilder> {
+		const translate = await fetchT(interaction);
 		const titles = {
-			stats: 'Statistics',
-			uptime: 'Uptime',
-			serverUsage: 'Server Usage'
+			stats: translate('commands/info:statistics'),
+			uptime: translate('commands/info:uptime'),
+			serverUsage: translate('commands/info:serverUsage')
 		};
 		const stats = this.generalStatistics;
 		const uptime = this.uptimeStatistics;
@@ -138,7 +140,11 @@ export class SlashCommand extends Command {
 			serverUsage: [
 				//
 				`• **${translationHeaders.usage.cpuLoad}**: ${usage.cpuLoad}`,
-				`• **${translationHeaders.usage.heapUsed}**: ${usage.ramUsed}MB (Total: ${usage.ramTotal}MB)`
+				translate('commands/info:heapUsage', {
+					label: translationHeaders.usage.heapUsed,
+					used: usage.ramUsed,
+					total: usage.ramTotal
+				})
 			].join('\n')
 		};
 
