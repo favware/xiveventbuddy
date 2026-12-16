@@ -1,4 +1,5 @@
 import { UpdateEmbedPayloadOrigin, XIVEventBuddyEvents } from '#lib/util/constants';
+import { closeEventSignupThread } from '#lib/util/functions/signupThread';
 import { ApplyOptions } from '@sapphire/decorators';
 import { ScheduledTask } from '@sapphire/plugin-scheduled-tasks';
 import { isNullish } from '@sapphire/utilities';
@@ -42,7 +43,7 @@ export class DisableOldEvents extends ScheduledTask {
 						origin: UpdateEmbedPayloadOrigin.DisableOldEventScheduledTask
 					});
 
-					this.container.prisma.eventInstance.update({
+					await this.container.prisma.eventInstance.update({
 						where: {
 							id: event.instance.id
 						},
@@ -51,6 +52,7 @@ export class DisableOldEvents extends ScheduledTask {
 						}
 					});
 
+					await closeEventSignupThread(event.instance.commentThreadId);
 					if (isNullish(event.interval)) {
 						await this.container.tasks.create({ name: 'delete-event', payload: { eventId: event.id } }, minutesToMilliseconds(8));
 					}

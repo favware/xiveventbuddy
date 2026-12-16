@@ -2,7 +2,7 @@ import { handleChatInputOrContextMenuCommandError } from '#utils/functions/error
 import { Listener, type ChatInputCommandErrorPayload, type Events } from '@sapphire/framework';
 
 export class ChatInputCommandError extends Listener<typeof Events.ChatInputCommandError> {
-	public run(error: Error, payload: ChatInputCommandErrorPayload) {
+	public async run(error: Error, payload: ChatInputCommandErrorPayload) {
 		return handleChatInputOrContextMenuCommandError(error, payload);
 	}
 }

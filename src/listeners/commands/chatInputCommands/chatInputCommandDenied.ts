@@ -2,7 +2,7 @@ import { handleChatInputOrContextMenuCommandDenied } from '#utils/functions/deni
 import { Listener, type ChatInputCommandDeniedPayload, type Events, type UserError } from '@sapphire/framework';
 
 export class ChatInputCommandDenied extends Listener<typeof Events.ChatInputCommandDenied> {
-	public run(error: UserError, payload: ChatInputCommandDeniedPayload) {
+	public async run(error: UserError, payload: ChatInputCommandDeniedPayload) {
 		return handleChatInputOrContextMenuCommandDenied(error, payload);
 	}
 }

@@ -16,7 +16,7 @@ export class UserListener extends Listener<typeof XIVEventBuddyEvents.UpdateEmbe
 			include: {
 				instance: {
 					include: {
-						participants: true
+						participants: { omit: { comment: true } }
 					}
 				}
 			}

@@ -1,5 +1,6 @@
 import { $Enums } from '#lib/generated/prisma-client/client';
 import { XIVEventBuddyEvents } from '#lib/util/constants';
+import { closeEventSignupThread, withSignupThread } from '#lib/util/functions/signupThread';
 import { ApplyOptions } from '@sapphire/decorators';
 import { ScheduledTask } from '@sapphire/plugin-scheduled-tasks';
 import { addDays, addHours, addMonths, differenceInHours, getDay, isBefore, isFirstDayOfMonth, lastDayOfMonth, subDays } from 'date-fns';
@@ -65,19 +66,21 @@ export class RescheduleEventTask extends ScheduledTask {
 			}
 
 			if (shouldReschedule && isBefore(dateTime, now)) {
-				// Delete the old event instance
-				await this.container.prisma.eventInstance.delete({
-					where: { id: event.instance.id }
-				});
-
-				// Create a new event instance with the updated dateTime
-				await this.container.prisma.eventInstance.create({
-					data: {
-						eventId: event.id,
-						dateTime: newDateTime,
-						reminder
-					}
-				});
+				const previousInstanceId = event.instance.id;
+				try {
+					if (!event.instance.isDisabled) await closeEventSignupThread(event.instance.commentThreadId);
+					await withSignupThread(event, addHours(newDateTime, duration), (commentThreadId) =>
+						this.container.prisma.$transaction([
+							this.container.prisma.eventInstance.delete({ where: { id: previousInstanceId } }),
+							this.container.prisma.eventInstance.create({
+								data: { eventId: event.id, dateTime: newDateTime, reminder, commentThreadId }
+							})
+						])
+					);
+				} catch (error) {
+					this.container.logger.error('Failed to reschedule event', event.id, error);
+					continue;
+				}
 
 				this.container.client.emit(XIVEventBuddyEvents.PostEmbed, { interaction: null, eventId: event.id, guildId: event.guildId });
 				this.container.client.emit(XIVEventBuddyEvents.CreateServerEvent, {

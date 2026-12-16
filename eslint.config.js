@@ -9,7 +9,7 @@ import eslintPluginPrettierRecommended from 'eslint-plugin-prettier/recommended'
  */
 const config = [
 	{
-		ignores: ['.yarn/**']
+		ignores: ['.yarn/**', 'src/lib/generated/']
 	},
 	...[...common, ...typescript, ...prettier].map((config) =>
 		merge(config, {

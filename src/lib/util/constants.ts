@@ -83,6 +83,8 @@ export const enum ErrorIdentifiers {
 /* eslint-disable typescript-sort-keys/string-enum */
 export const enum CustomIdPrefixes {
 	Job = 'job',
+	AddComment = 'add-comment',
+	SignupComment = 'signup-comment',
 	RoleSelectMenu = 'role-select-menu',
 	RoleBench = 'role-bench',
 	RoleLate = 'role-late',

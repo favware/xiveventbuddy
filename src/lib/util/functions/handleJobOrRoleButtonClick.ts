@@ -1,92 +1,63 @@
-import type { $Enums } from '#lib/generated/prisma-client/client';
-import { ErrorIdentifiers, UpdateEmbedPayloadOrigin, XIVEventBuddyEvents } from '#lib/util/constants';
-import { container, UserError } from '@sapphire/framework';
+import type { EventInstance, Jobs, Roles } from '#lib/generated/prisma-client/client';
+import { UpdateEmbedPayloadOrigin, XIVEventBuddyEvents } from '#lib/util/constants';
+import { XIVEventBuddyEmojis } from '#lib/util/emojis';
+import { formatJobUpdateMessage } from '#lib/util/functions/formatJobUpdateMessage';
+import { findSignupInstance, saveSignup } from '#lib/util/functions/saveSignup';
+import { commentButtons, showCommentModal } from '#lib/util/functions/signupComment';
+import { shareSignup, type SignupComment } from '#lib/util/functions/signupThread';
+import { container } from '@sapphire/framework';
 import { resolveKey } from '@sapphire/plugin-i18next';
-import { MessageFlags, type ButtonInteraction } from 'discord.js';
+import { inlineCode, MessageFlags, type ButtonInteraction, type InteractionEditReplyOptions, type ModalSubmitInteraction } from 'discord.js';
 
-export async function handleJobOrRoleButtonClick(interaction: ButtonInteraction<'cached'>, role: $Enums.Roles, job: $Enums.Jobs | null = null) {
+export async function prepareJobButtonReply(interaction: ButtonInteraction<'cached'>, role: Roles, job: Jobs): Promise<InteractionEditReplyOptions> {
 	await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+	const [, eventId, instanceId] = interaction.customId.split('|');
+	const instance = await findSignupInstance(eventId, interaction.guildId, { id: instanceId });
+	if (!instance) return { content: await resolveKey(interaction, 'interactionHandlers:signupUnavailable') };
 
+	return updateSignup(interaction, instance, role, job);
+}
+
+export async function prepareRoleButtonReply(interaction: ButtonInteraction<'cached'>, role: Roles): Promise<InteractionEditReplyOptions | null> {
 	const [, eventId] = interaction.customId.split('|');
+	const needsReason = role === 'Absence' || role === 'Late';
+	if (!needsReason) await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
-	const eventData = await container.prisma.event.findFirst({
-		where: {
-			id: eventId
-		},
-		select: {
-			channelId: true,
-			guildId: true,
-			createdAt: true,
-			description: true,
-			id: true,
-			interval: true,
-			leader: true,
-			name: true,
-			rolesToPing: true,
-			updatedAt: true,
-			instance: {
-				select: {
-					eventId: true,
-					messageId: true,
-					id: true,
-					createdAt: true,
-					updatedAt: true,
-					dateTime: true,
-					participants: {
-						select: {
-							createdAt: true,
-							id: true,
-							updatedAt: true,
-							discordId: true,
-							job: true,
-							role: true,
-							signupOrder: true
-						}
-					}
-				}
-			}
-		}
-	});
+	const instance = await findSignupInstance(eventId, interaction.guildId, { messageId: interaction.message.id });
 
-	if (!eventData?.instance?.id) {
-		throw new UserError({
-			message: await resolveKey(interaction, 'interactionHandlers:unexpectedError'),
-			identifier: ErrorIdentifiers.UnableToFindEventForButtonClickError
-		});
+	if (needsReason && instance?.commentThreadId) {
+		await showCommentModal(interaction, instance.id, role);
+		return null;
 	}
 
-	const result: { max_signup_order: number | null }[] = await container.prisma.$queryRaw /* sql */ `
-			SELECT MAX(participants.signup_order) AS max_signup_order
-			FROM participants
-			WHERE event_instance_id = ${eventData.instance.id}
-	`;
+	if (!interaction.deferred) await interaction.deferReply({ flags: MessageFlags.Ephemeral });
+	if (!instance) return { content: await resolveKey(interaction, 'interactionHandlers:signupUnavailable') };
 
-	await container.prisma.participant.upsert({
-		where: {
-			eventInstanceId_discordId: {
-				eventInstanceId: eventData.instance.id,
-				discordId: interaction.user.id
-			}
-		},
-		create: {
-			eventInstanceId: eventData.instance.id,
-			discordId: interaction.user.id,
-			job,
-			role,
-			signupOrder: (result.at(0)?.max_signup_order ?? 0) + 1
-		},
-		update: {
-			job,
-			role
-		}
+	return updateSignup(interaction, instance, role, null);
+}
+
+export async function updateSignup(
+	interaction: ButtonInteraction<'cached'> | ModalSubmitInteraction<'cached'>,
+	instance: Pick<EventInstance, 'commentThreadId' | 'eventId' | 'id'> & SignupComment['instance'],
+	role: Roles,
+	job: Jobs | null,
+	comment?: string
+): Promise<InteractionEditReplyOptions> {
+	await saveSignup(instance.id, interaction.user.id, role, job, comment);
+	container.client.emit(XIVEventBuddyEvents.UpdateEmbed, {
+		interaction,
+		eventId: instance.eventId,
+		guildId: interaction.guildId,
+		origin: UpdateEmbedPayloadOrigin.JobOrRoleButtonClick
 	});
 
-	if (eventData.instance.messageId) {
-		container.client.emit(XIVEventBuddyEvents.UpdateEmbed, {
-			interaction,
-			eventId,
-			guildId: interaction.guildId,
-			origin: UpdateEmbedPayloadOrigin.JobOrRoleButtonClick
-		});
-	}
+	const warning = await shareSignup(interaction, instance.commentThreadId, comment ? { instance, signup: job ?? role, text: comment } : undefined);
+	const content = job
+		? await formatJobUpdateMessage(interaction, XIVEventBuddyEmojis[job], job)
+		: await resolveKey(interaction, 'interactionHandlers:successfullyUpdatedStatus', { statusName: inlineCode(role) });
+	const canAddComment = instance.commentThreadId && (job || role === 'Bench' || role === 'Late');
+	return {
+		content: warning ? `${content}\n${warning}` : content,
+		components: canAddComment ? await commentButtons(interaction, instance.id) : []
+	};
 }

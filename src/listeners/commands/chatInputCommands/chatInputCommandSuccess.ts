@@ -4,7 +4,7 @@ import type { Logger } from '@sapphire/plugin-logger';
 
 export class ChatInputCommandSuccess extends Listener<typeof Events.ChatInputCommandSuccess> {
 	public override run(payload: ChatInputCommandSuccessPayload) {
-		return handleChatInputOrContextMenuCommandSuccess(payload);
+		handleChatInputOrContextMenuCommandSuccess(payload);
 	}
 
 	public override onLoad() {

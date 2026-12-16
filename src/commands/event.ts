@@ -6,6 +6,7 @@ import { buildEventAttachment } from '#lib/util/functions/buildEventAttachment';
 import { buildEventComponents } from '#lib/util/functions/buildEventComponents';
 import { parseEventDate } from '#lib/util/functions/parseEventDate';
 import { resolveOnErrorCodes } from '#lib/util/functions/resolveOnErrorCodes';
+import { canCreateSignupThread, withSignupThread } from '#lib/util/functions/signupThread';
 import { verifyHasSendPermissions } from '#lib/util/functions/verifyHasSendPermissions';
 import { Owners } from '#root/config';
 import { RegisterChatInputCommand } from '@sapphire/decorators';
@@ -13,7 +14,7 @@ import { fetch, FetchResultTypes } from '@sapphire/fetch';
 import { Result, UserError, type ChatInputCommand } from '@sapphire/framework';
 import { applyLocalizedBuilder, createLocalizedChoice, fetchLanguage, resolveKey } from '@sapphire/plugin-i18next';
 import { filterNullish, isNullishOrEmpty, isNullishOrZero } from '@sapphire/utilities';
-import { format } from 'date-fns';
+import { addHours, format } from 'date-fns';
 import {
 	ApplicationIntegrationType,
 	bold,
@@ -123,6 +124,7 @@ import {
 					applyLocalizedBuilder(builder, 'commands/event:reminderChannel') //
 						.setRequired(false)
 				)
+				.addBooleanOption((builder) => applyLocalizedBuilder(builder, 'commands/event:allowComments'))
 				.addIntegerOption((builder) =>
 					applyLocalizedBuilder(builder, 'commands/event:maximumParticipants') //
 						.setRequired(false)
@@ -411,52 +413,32 @@ export class SlashCommand extends XIVEventBuddyCommand {
 		const reminder = interaction.options.getInteger('reminder', false);
 		const maximumParticipants = interaction.options.getInteger('maximum-participants', false);
 
-		const event = await this.container.prisma.event.create({
-			data: {
-				name,
-				description,
-				duration: eventDuration,
-				channelId: eventChannel.id,
-				guildId: interaction.guildId,
-				interval: interval as $Enums.EventInterval,
-				rolesToPing: [roleToPing?.id, secondRoleToPing?.id, thirdRoleToPing?.id].filter(filterNullish),
-				leader: leader?.id ?? interaction.user.id,
-				bannerImage: await this.getBannerImage(interaction),
-				variant: (variant as $Enums.EventVariant | null) ?? $Enums.EventVariant.NORMAL,
-				reminderChannelId: reminderChannel.id,
-				maximumParticipants,
-				instance: {
-					create: {
-						dateTime: eventDate,
-						reminder,
-						hasSentReminder: false,
-						isDisabled: false
-					}
-				}
-			},
-			select: {
-				id: true,
-				name: true,
-				description: true,
-				rolesToPing: true,
-				leader: true,
-				channelId: true,
-				reminderChannelId: true,
-				instance: {
-					select: {
-						dateTime: true,
-						participants: {
-							select: {
-								job: true,
-								role: true,
-								signupOrder: true,
-								discordId: true
-							}
-						}
-					}
-				}
-			}
-		});
+		const allowComments = interaction.options.getBoolean('allow-comments') === true && canCreateSignupThread(eventChannel);
+		if (allowComments && (!name.trim() || name.length > 100)) {
+			return interaction.editReply({ content: await resolveKey(interaction, 'commands/event:commentThreadTitle') });
+		}
+
+		const settings = { allowComments, name, leader: leader?.id ?? interaction.user.id, channelId: eventChannel.id };
+		const bannerImage = await this.getBannerImage(interaction);
+		const event = await withSignupThread(settings, addHours(eventDate, eventDuration), (commentThreadId) =>
+			this.container.prisma.event.create({
+				data: {
+					...settings,
+					allowComments: commentThreadId !== null,
+					description,
+					duration: eventDuration,
+					guildId: interaction.guildId,
+					interval: interval as $Enums.EventInterval,
+					rolesToPing: [roleToPing?.id, secondRoleToPing?.id, thirdRoleToPing?.id].filter(filterNullish),
+					bannerImage,
+					variant: (variant as $Enums.EventVariant | null) ?? $Enums.EventVariant.NORMAL,
+					reminderChannelId: reminderChannel.id,
+					maximumParticipants,
+					instance: { create: { dateTime: eventDate, reminder, commentThreadId } }
+				},
+				select: { id: true, instance: true }
+			})
+		);
 
 		if (!event.instance) {
 			return interaction.editReply({

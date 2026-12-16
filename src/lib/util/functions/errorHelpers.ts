@@ -104,7 +104,7 @@ export async function userError(interaction: BaseInteraction, error: UserError) 
 }
 
 async function alert(interaction: BaseInteraction, content: string) {
-	if (!interaction.isChatInputCommand() && !interaction.isContextMenuCommand()) return;
+	if (!interaction.isRepliable()) return;
 
 	if (interaction.replied || interaction.deferred) {
 		return interaction.editReply({

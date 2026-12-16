@@ -2,7 +2,9 @@ import { $Enums } from '#lib/generated/prisma-client/client';
 import { CustomIdPrefixes, ErrorIdentifiers, UpdateEmbedPayloadOrigin, XIVEventBuddyEvents } from '#lib/util/constants';
 import { XIVEventBuddyEmojis } from '#lib/util/emojis';
 import { formatPhantomJobName } from '#lib/util/functions/formatPhantomJobName';
-import { getFullEventData } from '#lib/util/functions/getFullEventData';
+import { findSignupInstance, saveSignup } from '#lib/util/functions/saveSignup';
+import { commentButtons } from '#lib/util/functions/signupComment';
+import { shareSignup } from '#lib/util/functions/signupThread';
 import { ApplyOptions } from '@sapphire/decorators';
 import { InteractionHandler, InteractionHandlerTypes, UserError } from '@sapphire/framework';
 import { resolveKey } from '@sapphire/plugin-i18next';
@@ -22,58 +24,35 @@ export class StringSelectMenuHandler extends InteractionHandler {
 			origin: UpdateEmbedPayloadOrigin.RoleSelectMenu
 		});
 
+		const content = await resolveKey(interaction, 'interactionHandlers:phantomJobSelectMenu', {
+			phantomJobEmoji: XIVEventBuddyEmojis[result.selectedPhantomJob],
+			phantomJobName: inlineCode(formatPhantomJobName(result.selectedPhantomJob))
+		});
 		return interaction.editReply({
-			content: await resolveKey(interaction, 'interactionHandlers:phantomJobSelectMenu', {
-				phantomJobEmoji: XIVEventBuddyEmojis[result.selectedPhantomJob],
-				phantomJobName: inlineCode(formatPhantomJobName(result.selectedPhantomJob))
-			})
+			content: [content, result.warning].filter(Boolean).join('\n'),
+			components: result.commentsEnabled ? await commentButtons(interaction, result.instanceId) : []
 		});
 	}
 
-	public override async parse(interaction: StringSelectMenuInteraction) {
+	public override async parse(interaction: StringSelectMenuInteraction<'cached'>) {
 		if (!interaction.customId.startsWith(CustomIdPrefixes.PhantomJobSelectMenu)) return this.none();
 
 		await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 
 		const [, eventId] = interaction.customId.split('|');
 
-		const eventData = await getFullEventData(eventId);
+		const instance = await findSignupInstance(eventId, interaction.guildId, { messageId: interaction.message.id });
 
-		if (!eventData?.instance?.id) {
+		if (!instance) {
 			throw new UserError({
 				message: await resolveKey(interaction, 'interactionHandlers:selectMenuUnexpectedError'),
 				identifier: ErrorIdentifiers.UnableToFindEventForSelectMenuChoiceError
 			});
 		}
 
-		const result: { max_signup_order: number | null }[] = await this.container.prisma.$queryRaw /* sql */ `
-				SELECT MAX(participants.signup_order) AS max_signup_order
-				FROM participants
-				WHERE event_instance_id = ${eventData.instance.id}
-		`;
-
 		const selectedPhantomJob = interaction.values[0] as $Enums.Jobs;
-
-		await this.container.prisma.participant.upsert({
-			where: {
-				eventInstanceId_discordId: {
-					eventInstanceId: eventData.instance.id,
-					discordId: interaction.user.id
-				}
-			},
-			create: {
-				eventInstanceId: eventData.instance.id,
-				discordId: interaction.user.id,
-				job: selectedPhantomJob,
-				role: $Enums.Roles.PhantomJob,
-				signupOrder: (result.at(0)?.max_signup_order ?? 0) + 1
-			},
-			update: {
-				job: selectedPhantomJob,
-				role: $Enums.Roles.PhantomJob
-			}
-		});
-
-		return this.some({ selectedPhantomJob, eventId });
+		await saveSignup(instance.id, interaction.user.id, $Enums.Roles.PhantomJob, selectedPhantomJob);
+		const warning = await shareSignup(interaction, instance.commentThreadId);
+		return this.some({ selectedPhantomJob, eventId, instanceId: instance.id, commentsEnabled: instance.commentThreadId !== null, warning });
 	}
 }

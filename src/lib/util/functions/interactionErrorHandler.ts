@@ -65,7 +65,7 @@ export async function handleInteractionError(error: Error, { handler, interactio
 }
 
 async function alert(interaction: Interaction, content: string) {
-	if (!interaction.isStringSelectMenu() && !interaction.isButton()) return;
+	if (!interaction.isStringSelectMenu() && !interaction.isButton() && !interaction.isModalSubmit()) return;
 
 	if (interaction.replied || interaction.deferred) {
 		return interaction.editReply({

@@ -97,7 +97,12 @@ export class SlashCommand extends Command {
 				PermissionFlagsBits.ViewChannel,
 				PermissionFlagsBits.ReadMessageHistory,
 				PermissionFlagsBits.SendMessages,
-				PermissionFlagsBits.EmbedLinks
+				PermissionFlagsBits.EmbedLinks,
+				PermissionFlagsBits.CreatePrivateThreads,
+				PermissionFlagsBits.ManageThreads,
+				PermissionFlagsBits.SendMessagesInThreads,
+				PermissionFlagsBits.CreateEvents,
+				PermissionFlagsBits.ManageEvents
 			])
 		});
 	}

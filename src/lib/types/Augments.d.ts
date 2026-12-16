@@ -65,6 +65,7 @@ declare module '@skyra/env-utilities' {
 
 declare module '@sapphire/plugin-scheduled-tasks' {
 	interface ScheduledTasks {
+		'close-signup-thread': { threadId: string };
 		'delete-event': DeleteEventPayload;
 	}
 }

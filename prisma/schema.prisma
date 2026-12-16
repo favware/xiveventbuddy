@@ -107,6 +107,7 @@ model Event {
     variant             EventVariant   @default(NORMAL) @map("event_variant")
     reminderChannelId   String?        @map("reminder_channel_id")
     maximumParticipants Int?           @map("maximum_participants")
+    allowComments       Boolean        @default(false) @map("allow_comments")
 
     @@map("events")
 }
@@ -121,6 +122,7 @@ model EventInstance {
     eventId         String        @unique @map("event_id")
     discordEventId  String?       @map("discord_event_id")
     participants    Participant[]
+    commentThreadId String?       @map("comment_thread_id")
     reminder        Int?
     hasSentReminder Boolean       @default(false) @map("has_sent_reminder")
     isDisabled      Boolean       @default(false) @map("is_disabled")
@@ -132,6 +134,7 @@ model Participant {
     id              String        @id @default(cuid())
     discordId       String        @map("discord_id")
     job             Jobs?
+    comment         String?       @db.VarChar(500)
     role            Roles
     signupOrder     Int           @map("signup_order")
     createdAt       DateTime      @default(now()) @map("created_at")

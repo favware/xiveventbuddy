@@ -2,6 +2,7 @@ import { XIVEventBuddyCommand } from '#lib/extensions/XIVEventBuddyComand';
 import { BrandingColors, ErrorIdentifiers, UpdateEmbedPayloadOrigin, XIVEventBuddyEvents } from '#lib/util/constants';
 import { XIVEventBuddyEmojis } from '#lib/util/emojis';
 import { resolveOnErrorCodes } from '#lib/util/functions/resolveOnErrorCodes';
+import { closeEventSignupThread } from '#lib/util/functions/signupThread';
 import { RegisterMessageContextMenuCommand } from '@sapphire/decorators';
 import { UserError, type ContextMenuCommand } from '@sapphire/framework';
 import { applyNameLocalizedBuilder, resolveKey } from '@sapphire/plugin-i18next';
@@ -26,6 +27,7 @@ import {
 export class SlashCommand extends XIVEventBuddyCommand {
 	public override async contextMenuRun(interaction: ContextMenuCommand.Interaction<'cached'>) {
 		if (interaction.isMessageContextMenuCommand()) {
+			await interaction.deferReply({ flags: MessageFlags.Ephemeral });
 			const event = await this.container.prisma.event.findFirst({
 				include: {
 					instance: true
@@ -39,7 +41,7 @@ export class SlashCommand extends XIVEventBuddyCommand {
 				}
 			});
 
-			if (event) {
+			if (event?.instance) {
 				this.container.client.emit(XIVEventBuddyEvents.UpdateEmbed, {
 					interaction,
 					eventId: event.id,
@@ -48,9 +50,9 @@ export class SlashCommand extends XIVEventBuddyCommand {
 					origin: UpdateEmbedPayloadOrigin.DisableEventCommand
 				});
 
-				this.container.prisma.eventInstance.update({
+				await this.container.prisma.eventInstance.update({
 					where: {
-						id: event.instance?.id
+						id: event.instance.id
 					},
 					data: {
 						isDisabled: true,
@@ -58,9 +60,12 @@ export class SlashCommand extends XIVEventBuddyCommand {
 					}
 				});
 
+				const closed = await closeEventSignupThread(event.instance.commentThreadId);
 				if (isNullish(event.interval)) {
 					await this.container.tasks.create({ name: 'delete-event', payload: { eventId: event.id } }, minutesToMilliseconds(8));
 				}
+
+				if (!closed) return interaction.editReply(await resolveKey(interaction, 'commands/disable-event:threadClosurePending'));
 			} else {
 				const { targetMessage } = interaction;
 
@@ -97,10 +102,7 @@ export class SlashCommand extends XIVEventBuddyCommand {
 				}
 			}
 
-			return interaction.reply({
-				content: await resolveKey(interaction, 'commands/disable-event:success'),
-				flags: MessageFlags.Ephemeral
-			});
+			return interaction.editReply(await resolveKey(interaction, 'commands/disable-event:success'));
 		}
 
 		throw new UserError({
