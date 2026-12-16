@@ -52,6 +52,9 @@
 	"maximumParticipantsName": "maximum-participants",
 	"maximumParticipantsDescription": "The maximum number of participants for the event, if omitted there is no limit.",
 	"variantNormal": "Estándar",
+	"allowCommentsName": "allow-comments",
+	"allowCommentsDescription": "Share signup comments in a private event thread and require a reason for Absence and Late.",
+	"commentThreadTitle": "Use an event title of 1-100 characters so it can also be the private thread name.",
 	"variantOccultCrescent": "Occult Crescent",
 	"listName": "lista",
 	"listDescription": "Lista todos los eventos y sus IDs. Los eventos próximos no se mostrarán.",
@@ -93,5 +96,10 @@
 	"listContentTooLong": "{{GREENTICK}} La lista de eventos es demasiado larga para enviar un solo mensaje. Aquí hay un archivo con la lista de eventos:",
 	"editEventSuccessful": "{{GREENTICK}} Se editó el evento exitosamente {{eventName}}.",
 	"deleteEventSuccessful": "{{GREENTICK}} Se borró el evento exitosamente {{eventName}}.",
-	"deleteUnexpectedError": "{{REDCROSS}} Se ha producido un error inesperado al eliminar el evento. Contacte al soporte técnico para obtener asistencia."
+	"deleteUnexpectedError": "{{REDCROSS}} Se ha producido un error inesperado al eliminar el evento. Contacte al soporte técnico para obtener asistencia.",
+	"listEventId": "Event ID",
+	"listTitle": "Event List",
+	"unknownDate": "Unknown date for event",
+	"autocompleteDateName": "Date: {{date}}; Name: {{name}}",
+	"autocompleteName": "Name: {{name}}"
 }
