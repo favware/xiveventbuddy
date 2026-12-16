@@ -52,6 +52,9 @@
 	"maximumParticipantsName": "maximum-participants",
 	"maximumParticipantsDescription": "The maximum number of participants for the event, if omitted there is no limit.",
 	"variantNormal": "Normal",
+	"allowCommentsName": "allow-comments",
+	"allowCommentsDescription": "Share signup comments in a private event thread and require a reason for Absence and Late.",
+	"commentThreadTitle": "Use an event title of 1-100 characters so it can also be the private thread name.",
 	"variantOccultCrescent": "Occult Crescent",
 	"listName": "list",
 	"listDescription": "List all currently known events and their IDs. Future scheduled events will not be listed.",
@@ -93,5 +96,10 @@
 	"listContentTooLong": "{{GREENTICK}} The event list is too long to send in a single message. Here is a file with the event list:",
 	"editEventSuccessful": "{{GREENTICK}} Successfully edited the event {{eventName}}.",
 	"deleteEventSuccessful": "{{GREENTICK}} Successfully deleted the event {{eventName}}.",
-	"deleteUnexpectedError": "{{REDCROSS}} An unexpected error occurred while deleting the event. Contact support for assistance."
+	"deleteUnexpectedError": "{{REDCROSS}} An unexpected error occurred while deleting the event. Contact support for assistance.",
+	"listEventId": "Event ID",
+	"listTitle": "Event List",
+	"unknownDate": "Unknown date for event",
+	"autocompleteDateName": "Date: {{date}}; Name: {{name}}",
+	"autocompleteName": "Name: {{name}}"
 }
