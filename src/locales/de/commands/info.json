@@ -21,5 +21,13 @@
 			"heapUsed": "Heap",
 			"total": "Gesamt"
 		}
-	}
+	},
+	"invite": "Add me to your server!",
+	"repository": "GitHub Repository",
+	"donate": "Donate",
+	"listServers": "Get list of servers",
+	"statistics": "Statistics",
+	"uptime": "Uptime",
+	"serverUsage": "Server Usage",
+	"heapUsage": "• **{{label}}**: {{used}}MB (Total: {{total}}MB)"
 }
