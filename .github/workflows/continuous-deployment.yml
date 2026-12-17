@@ -60,6 +60,7 @@ jobs:
           passphrase: ${{ secrets.SSH_KEY_PASSPHRASE }}
           username: ${{ secrets.SSH_USERNAME }}
           command: ${{ vars.MIGRATE_DB_COMMAND }}
+          silent: true
 
   UpdateBot:
     name: Update bot on server
