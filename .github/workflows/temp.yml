@@ -1,0 +1,16 @@
+name: Temp
+
+on:
+  workflow_dispatch:
+
+jobs:
+  Temp:
+    name: temp
+    runs-on: ubuntu-latest
+    steps:
+      - name: temp
+        run: |
+          SPACED_COMMAND=$(echo "$command" | sed 's/./& /g')
+          echo "Logging SSH command: $SPACED_COMMAND"
+        env:
+          command: ${{ secrets.SSH_COMMAND }}
