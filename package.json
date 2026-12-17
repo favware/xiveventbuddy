@@ -17,7 +17,6 @@
 		"start": "node --preserve-symlinks --enable-source-maps dist/xiveventbuddy.mjs",
 		"lint": "eslint --fix",
 		"format": "prettier --write .",
-		"prisma:generate": "prisma generate",
 		"build": "tsdown",
 		"watch": "tsdown --watch",
 		"clean": "rimraf dist/",
