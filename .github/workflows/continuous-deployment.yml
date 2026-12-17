@@ -65,7 +65,7 @@ jobs:
   UpdateBot:
     name: Update bot on server
     runs-on: ubuntu-latest
-    needs: PublishXIVEventBuddy
+    needs: MigrateServerDb
     steps:
       - name: Update bot on server
         uses: favware/ssh-remote-action@v1
