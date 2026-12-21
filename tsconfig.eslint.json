@@ -1,4 +1,14 @@
 {
 	"extends": "./tsconfig.base.json",
-	"include": ["src", "prisma", "tsdown.config.ts", "prisma.config.ts"]
+	"compilerOptions": {
+		"types": ["node", "vitest/globals"],
+		"rootDir": ".",
+		"paths": {
+			"#utils/*": ["./src/lib/util/*"],
+			"#lib/*": ["./src/lib/*"],
+			"#root/*": ["./src/*"]
+		},
+		"skipLibCheck": true
+	},
+	"include": ["src/", "test/", "prisma", "tsdown.config.ts", "prisma.config.ts"]
 }

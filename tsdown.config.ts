@@ -7,7 +7,7 @@ export default defineConfig({
 	root: 'src',
 	unbundle: true,
 	minify: false,
-	deps: { skipNodeModulesBundle: true },
+	deps: { neverBundle: true },
 	sourcemap: true,
 	target: 'es2024',
 	tsconfig: 'src/tsconfig.json',

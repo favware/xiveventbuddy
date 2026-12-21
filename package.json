@@ -21,7 +21,7 @@
 		"watch": "tsdown --watch",
 		"clean": "rimraf dist/",
 		"test": "vitest run",
-		"typecheck": "tsc -b src test",
+		"typecheck": "tsc -p tsconfig.eslint.json",
 		"dev": "tsdown --watch --onSuccess \"yarn start\""
 	},
 	"dependencies": {
