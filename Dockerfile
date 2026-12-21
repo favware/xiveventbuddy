@@ -30,7 +30,7 @@ COPY --chown=node:node prisma/ prisma/
 COPY --chown=node:node src/ src/
 
 RUN yarn install --immutable \
-    && yarn run prisma:generate \
+    && yarn run prisma generate \
     && yarn run build
 
 FROM base AS runner
