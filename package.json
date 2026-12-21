@@ -20,7 +20,8 @@
 		"build": "tsdown",
 		"watch": "tsdown --watch",
 		"clean": "rimraf dist/",
-		"typecheck": "tsc -b src",
+		"test": "vitest run",
+		"typecheck": "tsc -b src test",
 		"dev": "tsdown --watch --onSuccess \"yarn start\""
 	},
 	"dependencies": {
@@ -71,7 +72,8 @@
 		"rimraf": "^6.1.5",
 		"tsdown": "^0.23.10",
 		"typescript": "^6.0.3",
-		"unrun": "^0.3.1"
+		"unrun": "^0.3.1",
+		"vitest": "^5.1.2"
 	},
 	"commitlint": {
 		"extends": [

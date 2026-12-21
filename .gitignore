@@ -15,6 +15,7 @@ dist/
 # Ignore heapsnapshot and log files
 *.heapsnapshot
 *.log
+test/test.tsbuildinfo
 
 # Ignore package locks
 package-lock.json

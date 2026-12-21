@@ -13,10 +13,10 @@ const config = [
 	},
 	...[...common, ...typescript, ...prettier].map((config) =>
 		merge(config, {
-			files: ['src/**/*.ts', 'prisma/initial-data-seed.ts'],
+			files: ['src/**/*.ts', 'test/**/*.ts', 'prisma/initial-data-seed.ts'],
 			languageOptions: {
 				parserOptions: {
-					project: 'tsconfig.eslint.json'
+					project: ['tsconfig.eslint.json', 'test/tsconfig.json']
 				}
 			},
 			rules: {
