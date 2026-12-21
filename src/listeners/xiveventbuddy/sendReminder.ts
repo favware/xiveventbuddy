@@ -1,8 +1,8 @@
 import { BrandingColors, type SendReminderPayload, type XIVEventBuddyEvents } from '#lib/util/constants';
+import { getEventMentions } from '#lib/util/functions/getEventMentions';
 import { Listener } from '@sapphire/framework';
 import { resolveKey } from '@sapphire/plugin-i18next';
-import { isNullishOrEmpty } from '@sapphire/utilities';
-import { ContainerBuilder, hyperlink, MessageFlags, messageLink, roleMention, time, TimestampStyles } from 'discord.js';
+import { ContainerBuilder, hyperlink, MessageFlags, messageLink, time, TimestampStyles } from 'discord.js';
 
 export class UserListener extends Listener<typeof XIVEventBuddyEvents.SendReminder> {
 	public override async run({ eventId, guildId, reminderChannelId }: SendReminderPayload) {
@@ -24,9 +24,10 @@ export class UserListener extends Listener<typeof XIVEventBuddyEvents.SendRemind
 			if (reminderChannel?.isSendable() && event.instance?.messageId) {
 				const container = new ContainerBuilder();
 
-				if (!isNullishOrEmpty(event.rolesToPing)) {
+				const { mentions, allowedMentions } = getEventMentions(event.rolesToPing, guildId);
+				if (mentions.length) {
 					const content = await resolveKey(null!, 'globals:andListValue', {
-						value: event.rolesToPing.map(roleMention),
+						value: mentions,
 						lng: preferredLocale
 					});
 					container.addTextDisplayComponents((textDisplay) => textDisplay.setContent(content));
@@ -49,7 +50,7 @@ export class UserListener extends Listener<typeof XIVEventBuddyEvents.SendRemind
 				await reminderChannel.send({
 					flags: [MessageFlags.IsComponentsV2],
 					components: [container],
-					allowedMentions: { roles: isNullishOrEmpty(event.rolesToPing) ? undefined : event.rolesToPing }
+					allowedMentions
 				});
 			}
 		}

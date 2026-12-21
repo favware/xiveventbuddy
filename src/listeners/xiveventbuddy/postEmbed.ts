@@ -1,10 +1,11 @@
 import type { EventData, PostEmbedPayload, XIVEventBuddyEvents } from '#lib/util/constants';
 import { buildEventAttachment } from '#lib/util/functions/buildEventAttachment';
 import { buildEventComponents } from '#lib/util/functions/buildEventComponents';
+import { getEventMentions } from '#lib/util/functions/getEventMentions';
 import { resolveOnErrorCodes } from '#lib/util/functions/resolveOnErrorCodes';
 import { Listener } from '@sapphire/framework';
 import { resolveKey } from '@sapphire/plugin-i18next';
-import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
+import { isNullish } from '@sapphire/utilities';
 import { MessageFlags, RESTJSONErrorCodes } from 'discord.js';
 
 export class UserListener extends Listener<typeof XIVEventBuddyEvents.PostEmbed> {
@@ -29,10 +30,12 @@ export class UserListener extends Listener<typeof XIVEventBuddyEvents.PostEmbed>
 			const { preferredLocale } = guild;
 
 			if (eventChannel?.isSendable()) {
+				const { mentions, allowedMentions } = getEventMentions(eventData.rolesToPing, guildId);
 				const postedMessage = await eventChannel.send({
 					flags: [MessageFlags.IsComponentsV2],
 					components: [
 						await buildEventComponents({
+							mentions,
 							interactionOrLocale: interaction ?? preferredLocale,
 							event: eventData as EventData,
 							addToCalendarString: await resolveKey(interaction!, 'globals:addToCalendar', {
@@ -45,7 +48,7 @@ export class UserListener extends Listener<typeof XIVEventBuddyEvents.PostEmbed>
 						})
 					],
 					files: buildEventAttachment(eventData as EventData),
-					allowedMentions: { roles: isNullishOrEmpty(eventData.rolesToPing) ? undefined : eventData.rolesToPing }
+					allowedMentions
 				});
 
 				await this.container.prisma.event.update({

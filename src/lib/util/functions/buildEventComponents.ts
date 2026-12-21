@@ -22,7 +22,7 @@ import {
 } from '#lib/util/functions/participantRoleFilters';
 import { getSignupLabelKey, roleOptions, phantomJobOptions } from '#lib/util/signupLabels';
 import { fetchT, i18next } from '@sapphire/plugin-i18next';
-import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
+import { isNullish } from '@sapphire/utilities';
 import {
 	BaseInteraction,
 	bold,
@@ -30,7 +30,6 @@ import {
 	ButtonStyle,
 	ContainerBuilder,
 	inlineCode,
-	roleMention,
 	StringSelectMenuBuilder,
 	StringSelectMenuOptionBuilder,
 	time,
@@ -45,11 +44,13 @@ interface BuildEventComponentsParams {
 	durationString: string;
 	event: EventData;
 	interactionOrLocale: BaseInteraction | Locale;
+	mentions: string[];
 	shouldDisableEvent?: boolean;
 }
 
 export async function buildEventComponents({
 	interactionOrLocale,
+	mentions,
 	event,
 	addToCalendarString,
 	durationString,
@@ -72,9 +73,9 @@ export async function buildEventComponents({
 	const phantomJobParticipants = getPhantomJobParticipants(event);
 	const allRounderParticipants = getAllRounderParticipants(event);
 
-	if (!isNullishOrEmpty(event.rolesToPing)) {
+	if (mentions.length) {
 		const content = translate('globals:andListValue', {
-			value: event.rolesToPing.map(roleMention)
+			value: mentions
 		});
 		container.addTextDisplayComponents((textDisplay) => textDisplay.setContent(content));
 	}

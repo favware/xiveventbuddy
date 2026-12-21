@@ -4,6 +4,7 @@ import { ErrorIdentifiers, UpdateEmbedPayloadOrigin, XIVEventBuddyEvents, type E
 import { XIVEventBuddyEmojis } from '#lib/util/emojis';
 import { buildEventAttachment } from '#lib/util/functions/buildEventAttachment';
 import { buildEventComponents } from '#lib/util/functions/buildEventComponents';
+import { getEventMentions } from '#lib/util/functions/getEventMentions';
 import { parseEventDate } from '#lib/util/functions/parseEventDate';
 import { resolveOnErrorCodes } from '#lib/util/functions/resolveOnErrorCodes';
 import { canCreateSignupThread, withSignupThread } from '#lib/util/functions/signupThread';
@@ -22,7 +23,6 @@ import {
 	inlineCode,
 	MessageFlags,
 	RESTJSONErrorCodes,
-	roleMention,
 	time,
 	TimestampStyles,
 	unorderedList,
@@ -528,7 +528,9 @@ export class SlashCommand extends XIVEventBuddyCommand {
 								`${bold(listHeaders.description)}: ${description}`,
 								`${bold(listHeaders.date)}: ${time(dateTime, TimestampStyles.ShortDate)}`,
 								`${bold(listHeaders.time)}: ${time(dateTime, TimestampStyles.ShortTime)}`,
-								isNullishOrEmpty(rolesToPing) ? undefined : `${bold(rolesToPingHeader)}: ${rolesToPing.map(roleMention)}`,
+								isNullishOrEmpty(rolesToPing)
+									? undefined
+									: `${bold(rolesToPingHeader)}: ${getEventMentions(rolesToPing, interaction.guildId).mentions}`,
 								`${bold(listHeaders.variant)}: ${variantMapping[variant]}`,
 								hasReminder ? `${bold(listHeaders.reminder)}: ${reminderText}` : undefined,
 								maximumParticipants ? `${bold(listHeaders.maximumParticipants)}: ${maximumParticipants}` : undefined
@@ -736,10 +738,12 @@ export class SlashCommand extends XIVEventBuddyCommand {
 				);
 				await oldPostedMessage?.delete();
 
+				const { mentions, allowedMentions } = getEventMentions(updatedEvent.rolesToPing, interaction.guildId);
 				const postedMessage = await resolvedEventChannel.send({
 					flags: [MessageFlags.IsComponentsV2],
 					components: [
 						await buildEventComponents({
+							mentions,
 							interactionOrLocale: interaction,
 							event: updatedEvent as EventData,
 							addToCalendarString: await resolveKey(interaction, 'globals:addToCalendar'),
@@ -749,7 +753,7 @@ export class SlashCommand extends XIVEventBuddyCommand {
 						})
 					],
 					files: buildEventAttachment(updatedEvent as EventData),
-					allowedMentions: { roles: isNullishOrEmpty(updatedEvent.rolesToPing) ? undefined : updatedEvent.rolesToPing }
+					allowedMentions
 				});
 
 				await this.container.prisma.event.update({

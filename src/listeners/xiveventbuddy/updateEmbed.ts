@@ -1,10 +1,11 @@
 import { ErrorIdentifiers, type EventData, type UpdateEmbedPayload, type XIVEventBuddyEvents } from '#lib/util/constants';
 import { buildEventAttachment } from '#lib/util/functions/buildEventAttachment';
 import { buildEventComponents } from '#lib/util/functions/buildEventComponents';
+import { getEventMentions } from '#lib/util/functions/getEventMentions';
 import { resolveOnErrorCodes } from '#lib/util/functions/resolveOnErrorCodes';
 import { Listener, UserError } from '@sapphire/framework';
 import { resolveKey } from '@sapphire/plugin-i18next';
-import { isNullish, isNullishOrEmpty } from '@sapphire/utilities';
+import { isNullish } from '@sapphire/utilities';
 import { MessageFlags, RESTJSONErrorCodes } from 'discord.js';
 
 export class UserListener extends Listener<typeof XIVEventBuddyEvents.UpdateEmbed> {
@@ -36,12 +37,14 @@ export class UserListener extends Listener<typeof XIVEventBuddyEvents.UpdateEmbe
 					);
 
 					if (postedMessage) {
+						const { mentions, allowedMentions } = getEventMentions(eventData.rolesToPing, guildId);
 						await postedMessage.edit({
 							flags: [MessageFlags.IsComponentsV2],
 							content: null,
 							embeds: [],
 							components: [
 								await buildEventComponents({
+									mentions,
 									interactionOrLocale: interaction ?? preferredLocale,
 									event: {
 										bannerImage: eventData.bannerImage,
@@ -67,7 +70,7 @@ export class UserListener extends Listener<typeof XIVEventBuddyEvents.UpdateEmbe
 								})
 							],
 							files: buildEventAttachment(eventData as EventData),
-							allowedMentions: { roles: isNullishOrEmpty(eventData.rolesToPing) ? undefined : eventData.rolesToPing }
+							allowedMentions
 						});
 					}
 				} catch (error) {
